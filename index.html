@@ -1,0 +1,1798 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Monkey Rocket Crash — Telegram Mini App</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800;900&family=JetBrains+Mono:wght@700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-deep: #090d16;
+      --bg-panel: #111726;
+      --bg-card: #171f33;
+      --accent-red: #ff3b5c;
+      --accent-gold: #ffb800;
+      --accent-green: #00e676;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      font-family: 'Montserrat', sans-serif;
+      background-color: var(--bg-deep);
+      color: #f8fafc;
+      overflow-x: hidden;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .font-mono-num {
+      font-family: 'JetBrains Mono', monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0d1320;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #26324d;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #384970;
+    }
+
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Neon & Arcade Button Styles */
+    .btn-bet {
+      background: linear-gradient(135deg, #ff416c 0%, #ff4b2b 100%);
+      box-shadow: 0 6px 24px rgba(255, 65, 108, 0.45), inset 0 2px 0 rgba(255, 255, 255, 0.25);
+      transition: all 0.15s ease;
+    }
+    .btn-bet:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 30px rgba(255, 65, 108, 0.65), inset 0 2px 0 rgba(255, 255, 255, 0.35);
+    }
+    .btn-bet:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+
+    .btn-cancel {
+      background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+      box-shadow: 0 6px 24px rgba(245, 158, 11, 0.4), inset 0 2px 0 rgba(255, 255, 255, 0.25);
+      transition: all 0.15s ease;
+    }
+    .btn-cancel:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 28px rgba(245, 158, 11, 0.6);
+    }
+
+    .btn-cashout {
+      background: linear-gradient(135deg, #00e676 0%, #00b248 100%);
+      box-shadow: 0 6px 28px rgba(0, 230, 118, 0.5), inset 0 2px 0 rgba(255, 255, 255, 0.35);
+      animation: pulse-green 1.5s infinite;
+      transition: all 0.15s ease;
+    }
+    .btn-cashout:hover {
+      transform: translateY(-2px) scale(1.01);
+      box-shadow: 0 10px 34px rgba(0, 230, 118, 0.75);
+    }
+
+    @keyframes pulse-green {
+      0%, 100% { box-shadow: 0 6px 24px rgba(0, 230, 118, 0.45), inset 0 2px 0 rgba(255, 255, 255, 0.35); }
+      50% { box-shadow: 0 8px 36px rgba(0, 230, 118, 0.85), inset 0 2px 0 rgba(255, 255, 255, 0.5); }
+    }
+
+    .glass-panel {
+      background: rgba(17, 23, 38, 0.88);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+    }
+
+    .canvas-container {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      min-height: 330px;
+      border-radius: 1.25rem;
+      overflow: hidden;
+      background: radial-gradient(circle at 75% 25%, #1d2642 0%, #0d1323 55%, #070a12 100%);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: inset 0 0 60px rgba(0, 0, 0, 0.65);
+    }
+
+    #gameCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .pill-enter {
+      animation: pillPop 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+
+    @keyframes pillPop {
+      0% { transform: scale(0.5); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+  </style>
+</head>
+<body class="selection:bg-rose-500 selection:text-white">
+
+  <!-- TOP NAVIGATION BAR -->
+  <header class="w-full border-b border-slate-800/80 bg-[#0c111e]/95 sticky top-0 z-30 backdrop-blur-md">
+    <div class="max-w-[1440px] mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2">
+      <!-- Brand Logo -->
+      <div class="flex items-center gap-2.5">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-rose-500 via-red-600 to-amber-500 flex items-center justify-center shadow-lg shadow-rose-500/25 shrink-0">
+          <svg class="w-6 h-6 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"/>
+            <path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"/>
+            <path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0"/>
+            <path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"/>
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-1.5">
+            <span class="font-black text-base sm:text-lg tracking-tight text-white">MONKEY<span class="text-rose-500">CRASH</span></span>
+            <span class="hidden sm:inline-block text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-400 border border-amber-500/30">X1000</span>
+          </div>
+          <p class="text-[11px] text-slate-400 hidden sm:block leading-none">Космическая ракета • Telegram</p>
+        </div>
+      </div>
+
+      <!-- Right Controls: Upload Sprite, Telegram Guide, Sound, Balance -->
+      <div class="flex items-center gap-2 sm:gap-3">
+        <!-- Custom Character Upload Button -->
+        <label for="spriteUploadInput" title="Загрузить свою картинку обезьянки на ракете (фон удалится автоматически)" class="cursor-pointer flex items-center gap-1.5 px-2.5 py-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700/80 text-xs font-semibold text-slate-200 transition">
+          <svg class="w-4 h-4 text-amber-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+          </svg>
+          <span class="hidden md:inline">Свой спрайт</span>
+        </label>
+        <input type="file" id="spriteUploadInput" accept="image/*" class="hidden" />
+
+        <!-- Telegram & GitHub Deploy Info Button -->
+        <button id="openGithubModalBtn" class="flex items-center gap-1.5 px-2.5 py-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700/80 text-xs font-semibold text-slate-200 transition" title="Как подключить к Telegram боту через GitHub">
+          <svg class="w-4 h-4 text-sky-400 shrink-0" fill="currentColor" viewBox="0 0 24 24">
+            <path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/>
+          </svg>
+          <span class="hidden lg:inline">В Telegram</span>
+        </button>
+
+        <!-- Sound Toggle -->
+        <button id="soundToggleBtn" class="p-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700/80 text-slate-200 transition" title="Включить/выключить звук">
+          <svg id="soundOnIcon" class="w-4 h-4 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+          </svg>
+          <svg id="soundOffIcon" class="w-4 h-4 text-rose-400 hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2" />
+          </svg>
+        </button>
+
+        <!-- Balance Display (Bananas) -->
+        <div class="flex items-center gap-2 bg-[#161f33] border border-amber-500/30 rounded-xl pl-3 pr-1.5 py-1.5 shadow-inner">
+          <div class="flex flex-col">
+            <span class="text-[10px] uppercase tracking-wider text-slate-400 font-bold leading-none">Баланс</span>
+            <span id="balanceDisplay" class="font-mono-num font-extrabold text-sm sm:text-base text-amber-400 leading-tight">10 000 🍌</span>
+          </div>
+          <button id="topUpBtn" title="Получить бесплатные бананы (+5 000 🍌)" class="w-7 h-7 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-400 flex items-center justify-center font-bold text-base transition">
+            +
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN CONTENT GRID -->
+  <main class="flex-1 max-w-[1440px] w-full mx-auto p-3 sm:p-5 grid grid-cols-1 lg:grid-cols-12 gap-4">
+
+    <!-- LEFT SIDEBAR: LIVE PLAYERS & MY BETS -->
+    <aside class="lg:col-span-3 order-3 lg:order-1 glass-panel rounded-2xl p-3.5 flex flex-col h-[420px] lg:h-[calc(100vh-6.2rem)]">
+      <!-- Tabs -->
+      <div class="grid grid-cols-2 gap-1 p-1 bg-[#0b101d] rounded-xl mb-3 border border-slate-800">
+        <button id="tabLiveBtn" class="py-1.5 px-2 rounded-lg text-xs font-bold bg-[#1c263f] text-white shadow transition">
+          Игроки (<span id="liveCount">20</span>)
+        </button>
+        <button id="tabHistoryBtn" class="py-1.5 px-2 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition">
+          Мои ставки
+        </button>
+      </div>
+
+      <!-- Round Total Stats Bar -->
+      <div id="liveStatsHeader" class="flex items-center justify-between text-[11px] text-slate-400 px-2 pb-2 border-b border-slate-800/80 mb-2">
+        <span>Банк раунда: <strong id="totalBetsSum" class="text-amber-300 font-mono-num">0 🍌</strong></span>
+        <span class="flex items-center gap-1 text-emerald-400">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping"></span> Онлайн
+        </span>
+      </div>
+
+      <!-- Live Players List -->
+      <div id="livePlayersList" class="flex-1 overflow-y-auto space-y-1.5 pr-1"></div>
+
+      <!-- My Bets History List -->
+      <div id="myBetsList" class="hidden flex-1 overflow-y-auto space-y-1.5 pr-1">
+        <div class="text-center text-xs text-slate-500 py-10">У вас пока нет сыгранных ставок</div>
+      </div>
+    </aside>
+
+    <!-- CENTER & RIGHT AREA: HISTORY BAR + GAME STAGE + CONTROLS -->
+    <section class="lg:col-span-9 order-1 lg:order-2 flex flex-col gap-4">
+
+      <!-- RECENT CRASH MULTIPLIERS BAR -->
+      <div class="glass-panel rounded-2xl px-3 py-2.5 flex items-center gap-2 overflow-hidden">
+        <div class="flex items-center gap-1.5 text-xs font-bold text-slate-400 shrink-0 pr-2 border-r border-slate-800">
+          <svg class="w-4 h-4 text-rose-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          <span class="hidden sm:inline">История:</span>
+        </div>
+        <div id="historyBar" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 flex-1"></div>
+      </div>
+
+      <!-- FLIGHT CANVAS STAGE -->
+      <div class="canvas-container flex-1 min-h-[340px] sm:min-h-[430px] lg:min-h-[470px]">
+        <canvas id="gameCanvas"></canvas>
+
+        <!-- Center Overlay Readout -->
+        <div class="absolute inset-0 pointer-events-none flex flex-col items-center justify-center p-4 select-none z-10">
+          <div id="stageBadge" class="mb-2 px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider bg-slate-900/80 border border-slate-700/80 text-amber-400 backdrop-blur-md">
+            ПОДГОТОВКА К ЗАПУСКУ
+          </div>
+
+          <div id="mainMultiplierText" class="font-mono-num font-black text-5xl sm:text-7xl md:text-8xl tracking-tight text-white drop-shadow-[0_6px_24px_rgba(0,0,0,0.85)] transition-transform duration-75">
+            5.0с
+          </div>
+
+          <div id="subStatusText" class="mt-2 text-sm sm:text-lg font-extrabold tracking-wide text-slate-300 h-7">
+            Делайте ваши ставки!
+          </div>
+
+          <div id="countdownBarWrap" class="w-48 sm:w-64 h-2 bg-slate-800/90 rounded-full overflow-hidden mt-3 border border-slate-700/60">
+            <div id="countdownBarFill" class="h-full bg-gradient-to-r from-amber-400 via-orange-500 to-rose-500 w-full transition-all duration-75"></div>
+          </div>
+        </div>
+
+        <!-- Floating Cashout Notification Toast inside Canvas -->
+        <div id="winToast" class="hidden absolute top-4 left-1/2 -translate-x-1/2 z-20 pointer-events-none bg-emerald-500/95 text-slate-950 px-5 py-2.5 rounded-2xl shadow-[0_10px_30px_rgba(0,230,118,0.5)] border-2 border-emerald-200 flex items-center gap-3">
+          <span class="text-2xl">🍌</span>
+          <div>
+            <div class="text-[11px] font-black uppercase tracking-wider opacity-80">Бананы собраны!</div>
+            <div id="winToastAmount" class="font-mono-num font-black text-lg leading-none">+500 🍌 (2.50x)</div>
+          </div>
+        </div>
+
+        <!-- Sprite Source Status Tag -->
+        <div class="absolute bottom-3 left-3 z-10 flex items-center gap-1.5 bg-slate-950/70 backdrop-blur-md border border-slate-800/80 px-2.5 py-1 rounded-lg text-[11px] text-slate-400">
+          <span id="spriteStatusDot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+          <span id="spriteStatusLabel">Персонаж: Встроенный вектор</span>
+        </div>
+      </div>
+
+      <!-- BETTING CONTROL DECK -->
+      <div class="glass-panel rounded-2xl p-4 sm:p-5">
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-stretch">
+
+          <!-- Left: Bet Amount & Quick Multipliers -->
+          <div class="md:col-span-7 flex flex-col justify-between gap-3">
+            <div class="flex flex-wrap sm:flex-nowrap items-center gap-2.5">
+              <!-- Bet Input Box -->
+              <div class="flex-1 min-w-[180px] bg-[#0b101d] border border-slate-700/80 focus-within:border-rose-500 rounded-xl p-2 flex items-center justify-between transition">
+                <button id="decreaseBetBtn" class="w-9 h-9 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-black text-lg flex items-center justify-center transition">−</button>
+                <div class="flex flex-col items-center px-2 flex-1">
+                  <span class="text-[10px] uppercase font-bold text-slate-400">Ставка (🍌 Бананы)</span>
+                  <input id="betAmountInput" type="number" min="10" max="100000" step="10" value="100" class="w-full bg-transparent text-center font-mono-num font-extrabold text-lg sm:text-xl text-white focus:outline-none" />
+                </div>
+                <button id="increaseBetBtn" class="w-9 h-9 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-black text-lg flex items-center justify-center transition">+</button>
+              </div>
+
+              <!-- Auto Cashout Control -->
+              <div class="w-full sm:w-44 bg-[#0b101d] border border-slate-700/80 rounded-xl p-2 flex flex-col justify-between">
+                <div class="flex items-center justify-between mb-1">
+                  <span class="text-[10px] uppercase font-bold text-slate-400">Автовывод</span>
+                  <label class="inline-flex items-center cursor-pointer">
+                    <input type="checkbox" id="autoCashoutToggle" class="sr-only peer">
+                    <div class="w-8 h-4 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-3 after:w-3 after:transition-all relative peer-checked:bg-emerald-500"></div>
+                  </label>
+                </div>
+                <div class="flex items-center justify-between bg-slate-900/90 rounded-lg px-2 py-1 border border-slate-800">
+                  <span class="text-xs font-bold text-slate-500">X</span>
+                  <input id="autoCashoutInput" type="number" min="1.10" max="1000" step="0.10" value="2.00" class="w-full bg-transparent text-right font-mono-num font-extrabold text-sm text-amber-400 focus:outline-none" />
+                </div>
+              </div>
+            </div>
+
+            <!-- Quick Bet Preset Buttons -->
+            <div class="grid grid-cols-6 gap-1.5">
+              <button data-quick="100" class="quick-bet-btn py-1.5 rounded-lg bg-[#161f33] hover:bg-slate-700 border border-slate-700/70 text-xs font-mono-num font-bold text-slate-300 transition">+100</button>
+              <button data-quick="500" class="quick-bet-btn py-1.5 rounded-lg bg-[#161f33] hover:bg-slate-700 border border-slate-700/70 text-xs font-mono-num font-bold text-slate-300 transition">+500</button>
+              <button data-quick="1000" class="quick-bet-btn py-1.5 rounded-lg bg-[#161f33] hover:bg-slate-700 border border-slate-700/70 text-xs font-mono-num font-bold text-slate-300 transition">+1K</button>
+              <button data-action="half" class="quick-bet-btn py-1.5 rounded-lg bg-[#161f33] hover:bg-slate-700 border border-slate-700/70 text-xs font-bold text-slate-300 transition">1/2</button>
+              <button data-action="double" class="quick-bet-btn py-1.5 rounded-lg bg-[#161f33] hover:bg-slate-700 border border-slate-700/70 text-xs font-bold text-slate-300 transition">x2</button>
+              <button data-action="max" class="quick-bet-btn py-1.5 rounded-lg bg-[#161f33] hover:bg-slate-700 border border-slate-700/70 text-xs font-bold text-amber-400 transition">MAX</button>
+            </div>
+          </div>
+
+          <!-- Right: Main Action Button -->
+          <div class="md:col-span-5 flex">
+            <button id="mainActionBtn" class="w-full min-h-[76px] rounded-2xl btn-bet flex flex-col items-center justify-center px-4 py-3 text-white cursor-pointer select-none">
+              <span id="mainBtnTitle" class="text-lg sm:text-xl font-black tracking-wide uppercase">ПОСТАВИТЬ</span>
+              <span id="mainBtnSubtitle" class="text-xs sm:text-sm font-mono-num font-bold opacity-95">100 🍌</span>
+            </button>
+          </div>
+
+        </div>
+      </div>
+
+    </section>
+  </main>
+
+  <!-- TELEGRAM MINI APP & GITHUB DEPLOY GUIDE MODAL -->
+  <div id="githubModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-[#131a2b] border border-slate-700 rounded-2xl max-w-lg w-full p-6 shadow-2xl relative">
+      <button id="closeGithubModalBtn" class="absolute top-4 right-4 w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center font-bold">✕</button>
+      <div class="flex items-center gap-3 mb-4">
+        <div class="w-10 h-10 rounded-xl bg-sky-500/20 border border-sky-500/40 flex items-center justify-center text-sky-400">
+          <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24"><path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/></svg>
+        </div>
+        <div>
+          <h3 class="text-lg font-extrabold text-white">Запуск в Telegram через GitHub</h3>
+          <p class="text-xs text-slate-400">Готовое Telegram Mini App с валютой Бананы 🍌</p>
+        </div>
+      </div>
+
+      <ol class="space-y-2.5 text-xs sm:text-sm text-slate-300">
+        <li class="bg-[#0c111e] p-3 rounded-xl border border-slate-800">
+          <span class="font-bold text-amber-400">Шаг 1 (GitHub):</span> Залейте <code class="bg-slate-800 px-1.5 py-0.5 rounded text-rose-400">index.html</code> и картинку обезьянки <code class="bg-slate-800 px-1.5 py-0.5 rounded text-emerald-400">rocket.png</code> в репозиторий GitHub и включите <strong>Settings → Pages</strong>, чтобы получить HTTPS-ссылку.
+        </li>
+        <li class="bg-[#0c111e] p-3 rounded-xl border border-slate-800">
+          <span class="font-bold text-amber-400">Шаг 2 (@BotFather):</span> Откройте <strong>@BotFather</strong> в Telegram → создайте бота (<code class="text-slate-200">/newbot</code>) → отправьте команду <code class="bg-slate-800 px-1.5 py-0.5 rounded text-sky-400">/newapp</code> и вставьте ссылку с GitHub Pages.
+        </li>
+        <li class="bg-[#0c111e] p-3 rounded-xl border border-slate-800">
+          <span class="font-bold text-amber-400">Готово!</span> Игра автоматически подхватит имя игрока из Telegram, включит виброотклик и развернётся на весь экран.
+        </li>
+      </ol>
+
+      <div class="mt-5 flex justify-end">
+        <button id="gotItGithubBtn" class="px-5 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-extrabold text-sm transition">Понятно!</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CUSTOM MESSAGE BOX (NO ALERT()) -->
+  <div id="customToast" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none bg-slate-900 border border-slate-700 text-white px-4 py-3 rounded-xl shadow-2xl flex items-center gap-2.5 text-sm font-semibold">
+    <span id="customToastIcon">ℹ️</span>
+    <span id="customToastText">Сообщение</span>
+  </div>
+
+  <script>
+    // ============================================================================
+    // ИНИЦИАЛИЗАЦИЯ TELEGRAM WEBAPP (MINI APP)
+    // ============================================================================
+    const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+    let tgPlayerName = 'Вы (Игрок)';
+
+    if (tg) {
+      tg.ready();
+      tg.expand();
+      if (tg.disableVerticalSwipes) {
+        tg.disableVerticalSwipes();
+      }
+      if (tg.setHeaderColor) {
+        tg.setHeaderColor('#0c111e');
+      }
+      if (tg.setBackgroundColor) {
+        tg.setBackgroundColor('#090d16');
+      }
+      if (tg.initDataUnsafe && tg.initDataUnsafe.user) {
+        const u = tg.initDataUnsafe.user;
+        tgPlayerName = u.username ? `@${u.username}` : (u.first_name || 'Игрок');
+      }
+    }
+
+    function triggerHaptic(type = 'light') {
+      if (!tg || !tg.HapticFeedback) return;
+      try {
+        if (type === 'success' || type === 'error' || type === 'warning') {
+          tg.HapticFeedback.notificationOccurred(type);
+        } else {
+          tg.HapticFeedback.impactOccurred(type);
+        }
+      } catch (e) {}
+    }
+
+    // ============================================================================
+    // КОНФИГУРАЦИЯ СПРАЙТА ПЕРСОНАЖА ДЛЯ GITHUB
+    // ============================================================================
+    const ROCKET_IMAGE_URL = './rocket.png';
+
+    // ============================================================================
+    // СИНТЕЗАТОР ЗВУКОВ (WEB AUDIO API)
+    // ============================================================================
+    class SoundEngine {
+      constructor() {
+        this.enabled = true;
+        this.ctx = null;
+        this.engineOsc = null;
+        this.engineGain = null;
+      }
+
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) {
+            this.ctx = new AudioCtx();
+          }
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      }
+
+      playClick() {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(520, this.ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(780, this.ctx.currentTime + 0.06);
+        gain.gain.setValueAtTime(0.08, this.ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.06);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start();
+        osc.stop(this.ctx.currentTime + 0.06);
+      }
+
+      startEngine() {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+        this.stopEngine();
+        try {
+          this.engineOsc = this.ctx.createOscillator();
+          this.engineGain = this.ctx.createGain();
+          this.engineOsc.type = 'sawtooth';
+          this.engineOsc.frequency.setValueAtTime(55, this.ctx.currentTime);
+
+          const filter = this.ctx.createBiquadFilter();
+          filter.type = 'lowpass';
+          filter.frequency.setValueAtTime(180, this.ctx.currentTime);
+
+          this.engineGain.gain.setValueAtTime(0.001, this.ctx.currentTime);
+          this.engineGain.gain.linearRampToValueAtTime(0.05, this.ctx.currentTime + 0.4);
+
+          this.engineOsc.connect(filter);
+          filter.connect(this.engineGain);
+          this.engineGain.connect(this.ctx.destination);
+          this.engineOsc.start();
+        } catch (e) {}
+      }
+
+      updateEnginePitch(multiplier) {
+        if (!this.enabled || !this.engineOsc || !this.ctx) return;
+        try {
+          const targetFreq = Math.min(220, 55 + (multiplier - 1) * 14);
+          this.engineOsc.frequency.setTargetAtTime(targetFreq, this.ctx.currentTime, 0.1);
+        } catch (e) {}
+      }
+
+      stopEngine() {
+        if (this.engineOsc) {
+          try {
+            this.engineOsc.stop();
+            this.engineOsc.disconnect();
+          } catch (e) {}
+          this.engineOsc = null;
+        }
+      }
+
+      playCashout() {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+        const notes = [523.25, 659.25, 783.99, 1046.50];
+        notes.forEach((freq, idx) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'triangle';
+          const start = this.ctx.currentTime + idx * 0.06;
+          osc.frequency.setValueAtTime(freq, start);
+          gain.gain.setValueAtTime(0.12, start);
+          gain.gain.exponentialRampToValueAtTime(0.001, start + 0.25);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(start);
+          osc.stop(start + 0.25);
+        });
+      }
+
+      playCrash() {
+        this.stopEngine();
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+        const bufferSize = this.ctx.sampleRate * 0.45;
+        const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+          data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (this.ctx.sampleRate * 0.14));
+        }
+        const noise = this.ctx.createBufferSource();
+        noise.buffer = buffer;
+
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(420, this.ctx.currentTime);
+        filter.frequency.exponentialRampToValueAtTime(60, this.ctx.currentTime + 0.45);
+
+        const gain = this.ctx.createGain();
+        gain.gain.setValueAtTime(0.25, this.ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.45);
+
+        noise.connect(filter);
+        filter.connect(gain);
+        gain.connect(this.ctx.destination);
+        noise.start();
+      }
+    }
+
+    const sound = new SoundEngine();
+
+    // ============================================================================
+    // ОБРАБОТЧИК ИЗОБРАЖЕНИЯ СПРАЙТА (УМНОЕ УДАЛЕНИЕ ФОНА ОТ КРАЁВ)
+    // ============================================================================
+    let customSpriteCanvas = null;
+
+    function processImageTransparency(img) {
+      const off = document.createElement('canvas');
+      off.width = img.naturalWidth || img.width;
+      off.height = img.naturalHeight || img.height;
+      if (!off.width || !off.height) return null;
+
+      const octx = off.getContext('2d');
+      octx.drawImage(img, 0, 0);
+
+      try {
+        const imgData = octx.getImageData(0, 0, off.width, off.height);
+        const d = imgData.data;
+        const w = off.width;
+        const h = off.height;
+
+        let alreadyHasAlpha = false;
+        for (let i = 3; i < d.length; i += 16) {
+          if (d[i] < 240) {
+            alreadyHasAlpha = true;
+            break;
+          }
+        }
+        if (alreadyHasAlpha) {
+          return off;
+        }
+
+        const visited = new Uint8Array(w * h);
+        const stack = [];
+
+        const isNeutralBg = (idx) => {
+          const r = d[idx];
+          const g = d[idx + 1];
+          const b = d[idx + 2];
+          const max = Math.max(r, g, b);
+          const min = Math.min(r, g, b);
+          const sat = max - min;
+          return sat < 26 && min > 125;
+        };
+
+        for (let x = 0; x < w; x++) {
+          stack.push(x, (h - 1) * w + x);
+        }
+        for (let y = 0; y < h; y++) {
+          stack.push(y * w, y * w + (w - 1));
+        }
+
+        while (stack.length > 0) {
+          const pos = stack.pop();
+          if (visited[pos]) continue;
+          visited[pos] = 1;
+
+          const pIdx = pos * 4;
+          if (isNeutralBg(pIdx)) {
+            d[pIdx + 3] = 0;
+            const x = pos % w;
+            const y = (pos / w) | 0;
+            if (x > 0 && !visited[pos - 1]) stack.push(pos - 1);
+            if (x < w - 1 && !visited[pos + 1]) stack.push(pos + 1);
+            if (y > 0 && !visited[pos - w]) stack.push(pos - w);
+            if (y < h - 1 && !visited[pos + w]) stack.push(pos + w);
+          }
+        }
+
+        octx.putImageData(imgData, 0, 0);
+      } catch (err) {
+        console.warn('Не удалось применить flood-fill к спрайту:', err);
+      }
+
+      return off;
+    }
+
+    function setSpriteSourceStatus(text, isCustom) {
+      document.getElementById('spriteStatusLabel').textContent = text;
+      const dot = document.getElementById('spriteStatusDot');
+      dot.className = isCustom
+        ? 'w-2 h-2 rounded-full bg-emerald-400'
+        : 'w-2 h-2 rounded-full bg-amber-400';
+    }
+
+    function loadExternalRocketSprite(url, labelText) {
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = () => {
+        const processed = processImageTransparency(img);
+        if (processed) {
+          customSpriteCanvas = processed;
+          setSpriteSourceStatus(labelText, true);
+        }
+      };
+      img.onerror = () => {
+        // Fallback на встроенный векторный персонаж
+      };
+      img.src = url;
+    }
+
+    loadExternalRocketSprite(ROCKET_IMAGE_URL, 'Персонаж: rocket.png (GitHub)');
+
+    document.getElementById('spriteUploadInput').addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        loadExternalRocketSprite(ev.target.result, `Персонаж: ${file.name}`);
+        triggerHaptic('success');
+        showToast('🚀', 'Спрайт обезьянки загружен и очищен от фона!');
+      };
+      reader.readAsDataURL(file);
+    });
+
+    // ============================================================================
+    // СОСТОЯНИЕ ИГРЫ И ИНИЦИАЛИЗАЦИЯ (ВАЛЮТА: БАНАНЫ 🍌)
+    // ============================================================================
+    const state = {
+      balance: Math.round(parseFloat(localStorage.getItem('mrc_banana_balance')) || 10000),
+      phase: 'WAITING', // 'WAITING' | 'FLYING' | 'CRASHED'
+      waitTimeTotal: 5.0,
+      waitTimeLeft: 5.0,
+      multiplier: 1.00,
+      crashPoint: 2.00,
+      flightStartTime: 0,
+      crashTimestamp: 0,
+      currentBet: null, // { amount, autoCashout, cashedOut, winAmount, cashoutMult }
+      queuedBet: null,  // { amount, autoCashout }
+      history: [1.85, 4.12, 1.14, 12.60, 2.34, 1.03, 3.78, 6.45, 1.52, 2.90, 24.10, 1.41],
+      myBets: JSON.parse(localStorage.getItem('mrc_banana_my_bets') || '[]'),
+      bots: [],
+      particles: [],
+      stars: [],
+      trailPoints: [],
+      shakeIntensity: 0
+    };
+
+    // DOM Elements
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const balanceDisplay = document.getElementById('balanceDisplay');
+    const stageBadge = document.getElementById('stageBadge');
+    const mainMultiplierText = document.getElementById('mainMultiplierText');
+    const subStatusText = document.getElementById('subStatusText');
+    const countdownBarWrap = document.getElementById('countdownBarWrap');
+    const countdownBarFill = document.getElementById('countdownBarFill');
+    const betAmountInput = document.getElementById('betAmountInput');
+    const autoCashoutToggle = document.getElementById('autoCashoutToggle');
+    const autoCashoutInput = document.getElementById('autoCashoutInput');
+    const mainActionBtn = document.getElementById('mainActionBtn');
+    const mainBtnTitle = document.getElementById('mainBtnTitle');
+    const mainBtnSubtitle = document.getElementById('mainBtnSubtitle');
+    const winToast = document.getElementById('winToast');
+    const winToastAmount = document.getElementById('winToastAmount');
+
+    // ============================================================================
+    // ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ UI
+    // ============================================================================
+    function formatMoney(val) {
+      const num = Math.round(val);
+      return `${num.toLocaleString('ru-RU')} 🍌`;
+    }
+
+    function updateBalanceUI() {
+      state.balance = Math.round(state.balance);
+      balanceDisplay.textContent = formatMoney(state.balance);
+      localStorage.setItem('mrc_banana_balance', String(state.balance));
+    }
+
+    let toastTimeout = null;
+    function showToast(icon, text) {
+      const toast = document.getElementById('customToast');
+      document.getElementById('customToastIcon').textContent = icon;
+      document.getElementById('customToastText').textContent = text;
+      toast.classList.remove('translate-y-20', 'opacity-0');
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        toast.classList.add('translate-y-20', 'opacity-0');
+      }, 2800);
+    }
+
+    function renderHistoryBar() {
+      const bar = document.getElementById('historyBar');
+      bar.innerHTML = '';
+      state.history.slice(0, 18).forEach((val, idx) => {
+        const pill = document.createElement('span');
+        let colorClass = 'bg-sky-500/15 text-sky-400 border-sky-500/30';
+        if (val >= 10) {
+          colorClass = 'bg-amber-500/20 text-amber-300 border-amber-400/50 shadow-[0_0_12px_rgba(251,191,36,0.25)]';
+        } else if (val >= 2) {
+          colorClass = 'bg-purple-500/20 text-purple-300 border-purple-500/35';
+        }
+        pill.className = `font-mono-num text-xs font-extrabold px-2.5 py-1 rounded-lg border shrink-0 ${colorClass} ${idx === 0 ? 'pill-enter' : ''}`;
+        pill.textContent = `${val.toFixed(2)}x`;
+        bar.appendChild(pill);
+      });
+    }
+
+    // ============================================================================
+    // ГЕНЕРАЦИЯ БОТОВ (ЖИВАЯ ЛЕНТА ИГРОКОВ В TELEGRAM)
+    // ============================================================================
+    const BOT_NAMES = [
+      '@monkey_king', '@banana_hunter', 'Артем 🚀', 'LuckyChimp', 'Вика ✨',
+      '@crypto_ape', 'Димон777', 'Satoshi_TG', 'Макс_Про', 'Алина 🌙',
+      'TurboMonkey', 'Игорь_В', '@rocket_bro', 'Олег_Т', 'Zvezda_TG',
+      'Павел_С', 'Марина 🍌', 'Байконур', 'Gagarin_X', 'Никита_Pro'
+    ];
+
+    function generateRoundBots() {
+      const count = 14 + Math.floor(Math.random() * 8);
+      const shuffled = [...BOT_NAMES].sort(() => 0.5 - Math.random()).slice(0, count);
+      state.bots = shuffled.map(name => {
+        const betChoices = [50, 100, 150, 200, 300, 500, 1000, 1500, 2500];
+        const bet = betChoices[Math.floor(Math.random() * betChoices.length)];
+        const targetMult = +(1.15 + Math.pow(Math.random(), 2.1) * 7.5).toFixed(2);
+        return {
+          name,
+          bet,
+          targetMult,
+          cashedOut: false,
+          winAmount: 0
+        };
+      });
+      renderBotsList();
+    }
+
+    function renderBotsList() {
+      const listEl = document.getElementById('livePlayersList');
+      let totalSum = state.currentBet ? state.currentBet.amount : 0;
+      state.bots.forEach(b => totalSum += b.bet);
+
+      document.getElementById('liveCount').textContent = state.bots.length + (state.currentBet ? 1 : 0);
+      document.getElementById('totalBetsSum').textContent = Math.round(totalSum).toLocaleString('ru-RU') + ' 🍌';
+
+      const rows = [];
+
+      if (state.currentBet) {
+        rows.push({
+          isMe: true,
+          name: tgPlayerName,
+          bet: state.currentBet.amount,
+          cashedOut: state.currentBet.cashedOut,
+          mult: state.currentBet.cashoutMult,
+          winAmount: state.currentBet.winAmount
+        });
+      }
+
+      state.bots.forEach(b => {
+        rows.push({
+          isMe: false,
+          name: b.name,
+          bet: b.bet,
+          cashedOut: b.cashedOut,
+          mult: b.targetMult,
+          winAmount: b.winAmount
+        });
+      });
+
+      rows.sort((a, b) => {
+        if (a.isMe) return -1;
+        if (b.isMe) return 1;
+        if (a.cashedOut !== b.cashedOut) return a.cashedOut ? -1 : 1;
+        return b.bet - a.bet;
+      });
+
+      listEl.innerHTML = rows.map(r => {
+        const bgClass = r.isMe
+          ? 'bg-rose-500/15 border-rose-500/40'
+          : r.cashedOut
+            ? 'bg-emerald-500/10 border-emerald-500/30'
+            : 'bg-[#0e1424]/90 border-slate-800/70';
+
+        const statusBadge = r.cashedOut
+          ? `<span class="font-mono-num text-[11px] font-extrabold px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-400">${r.mult.toFixed(2)}x</span>`
+          : state.phase === 'CRASHED'
+            ? `<span class="text-[11px] font-bold text-rose-400">Краш</span>`
+            : `<span class="text-[11px] text-slate-500">В полёте</span>`;
+
+        const rightVal = r.cashedOut
+          ? `<span class="font-mono-num text-xs font-extrabold text-emerald-400">+${Math.round(r.winAmount)} 🍌</span>`
+          : `<span class="font-mono-num text-xs font-bold text-amber-300">${r.bet} 🍌</span>`;
+
+        return `
+          <div class="flex items-center justify-between px-2.5 py-2 rounded-xl border ${bgClass} transition">
+            <div class="flex items-center gap-2 min-w-0">
+              <div class="w-6 h-6 rounded-full ${r.isMe ? 'bg-rose-500 text-white' : 'bg-slate-700 text-slate-300'} flex items-center justify-center text-[10px] font-black shrink-0">
+                ${r.name.replace('@', '').slice(0, 2).toUpperCase()}
+              </div>
+              <span class="text-xs font-bold truncate ${r.isMe ? 'text-rose-300' : 'text-slate-200'}">${r.name}</span>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              ${statusBadge}
+              ${rightVal}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderMyBetsList() {
+      const container = document.getElementById('myBetsList');
+      if (state.myBets.length === 0) {
+        container.innerHTML = `<div class="text-center text-xs text-slate-500 py-10">У вас пока нет сыгранных ставок</div>`;
+        return;
+      }
+      container.innerHTML = state.myBets.slice(0, 30).map(item => {
+        const won = item.win > 0;
+        return `
+          <div class="flex items-center justify-between px-2.5 py-2 rounded-xl border ${won ? 'bg-emerald-500/10 border-emerald-500/30' : 'bg-rose-500/10 border-rose-500/25'}">
+            <div>
+              <div class="text-xs font-bold text-slate-200">Ставка: <span class="font-mono-num text-amber-300">${item.bet} 🍌</span></div>
+              <div class="text-[10px] text-slate-400">${item.time} • Краш на ${item.crashAt.toFixed(2)}x</div>
+            </div>
+            <div class="text-right">
+              ${won
+                ? `<div class="font-mono-num text-xs font-black text-emerald-400">+${formatMoney(item.win)}</div>
+                   <div class="font-mono-num text-[10px] font-bold text-emerald-300">${item.mult.toFixed(2)}x</div>`
+                : `<div class="font-mono-num text-xs font-bold text-rose-400">-${item.bet} 🍌</div>`
+              }
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // ============================================================================
+    // МАТЕМАТИКА КРАШ-РАУНДА (ГЕНЕРАТОР ТОЧКИ КРАША)
+    // ============================================================================
+    function generateCrashPoint() {
+      if (Math.random() < 0.04) return 1.00;
+      const e = 0.96;
+      const r = Math.random();
+      const raw = e / (1 - r);
+      return Math.min(1000, Math.max(1.01, Math.floor(raw * 100) / 100));
+    }
+
+    function calculateMultiplier(elapsedSec) {
+      return Math.pow(Math.E, 0.095 * elapsedSec);
+    }
+
+    // ============================================================================
+    // ЛОГИКА СТАВОК И ВЫВОДА
+    // ============================================================================
+    function getSanitizedBetAmount() {
+      let val = parseFloat(betAmountInput.value);
+      if (isNaN(val) || val < 10) val = 10;
+      if (val > 100000) val = 100000;
+      return Math.round(val);
+    }
+
+    function updateMainButtonUI() {
+      const inputAmount = getSanitizedBetAmount();
+      mainActionBtn.classList.remove('btn-bet', 'btn-cancel', 'btn-cashout');
+
+      if (state.phase === 'WAITING') {
+        if (state.currentBet) {
+          mainActionBtn.classList.add('btn-cancel');
+          mainBtnTitle.textContent = 'ОТМЕНИТЬ СТАВКУ';
+          mainBtnSubtitle.textContent = formatMoney(state.currentBet.amount);
+        } else {
+          mainActionBtn.classList.add('btn-bet');
+          mainBtnTitle.textContent = 'ПОСТАВИТЬ';
+          mainBtnSubtitle.textContent = formatMoney(inputAmount);
+        }
+      } else if (state.phase === 'FLYING') {
+        if (state.currentBet && !state.currentBet.cashedOut) {
+          const currentWin = Math.round(state.currentBet.amount * state.multiplier);
+          mainActionBtn.classList.add('btn-cashout');
+          mainBtnTitle.textContent = 'ЗАБРАТЬ';
+          mainBtnSubtitle.textContent = formatMoney(currentWin);
+        } else if (state.queuedBet) {
+          mainActionBtn.classList.add('btn-cancel');
+          mainBtnTitle.textContent = 'ОТМЕНИТЬ СЛЕД.';
+          mainBtnSubtitle.textContent = `В очереди: ${formatMoney(state.queuedBet.amount)}`;
+        } else {
+          mainActionBtn.classList.add('btn-bet');
+          mainBtnTitle.textContent = 'СТАВКА НА СЛЕД.';
+          mainBtnSubtitle.textContent = formatMoney(inputAmount);
+        }
+      } else {
+        if (state.queuedBet) {
+          mainActionBtn.classList.add('btn-cancel');
+          mainBtnTitle.textContent = 'ОТМЕНИТЬ СЛЕД.';
+          mainBtnSubtitle.textContent = `В очереди: ${formatMoney(state.queuedBet.amount)}`;
+        } else {
+          mainActionBtn.classList.add('btn-bet');
+          mainBtnTitle.textContent = 'СТАВКА НА СЛЕД.';
+          mainBtnSubtitle.textContent = formatMoney(inputAmount);
+        }
+      }
+    }
+
+    function placeBetNow(amount) {
+      if (amount > state.balance) {
+        triggerHaptic('warning');
+        showToast('🍌', 'Недостаточно бананов на балансе!');
+        return false;
+      }
+      triggerHaptic('medium');
+      state.balance -= amount;
+      updateBalanceUI();
+      state.currentBet = {
+        amount,
+        autoCashout: autoCashoutToggle.checked ? Math.max(1.05, parseFloat(autoCashoutInput.value) || 2.0) : null,
+        cashedOut: false,
+        winAmount: 0,
+        cashoutMult: 0
+      };
+      renderBotsList();
+      updateMainButtonUI();
+      return true;
+    }
+
+    function cashOutNow() {
+      if (!state.currentBet || state.currentBet.cashedOut || state.phase !== 'FLYING') return;
+
+      const mult = state.multiplier;
+      const win = Math.round(state.currentBet.amount * mult);
+
+      state.currentBet.cashedOut = true;
+      state.currentBet.winAmount = win;
+      state.currentBet.cashoutMult = mult;
+
+      state.balance = Math.round(state.balance + win);
+      updateBalanceUI();
+      sound.playCashout();
+      triggerHaptic('success');
+
+      winToastAmount.textContent = `+${formatMoney(win)} (${mult.toFixed(2)}x)`;
+      winToast.classList.remove('hidden');
+      setTimeout(() => winToast.classList.add('hidden'), 3200);
+
+      renderBotsList();
+      updateMainButtonUI();
+    }
+
+    mainActionBtn.addEventListener('click', () => {
+      sound.playClick();
+      const amount = getSanitizedBetAmount();
+      betAmountInput.value = amount;
+
+      if (state.phase === 'WAITING') {
+        if (state.currentBet) {
+          triggerHaptic('light');
+          state.balance += state.currentBet.amount;
+          state.currentBet = null;
+          updateBalanceUI();
+          renderBotsList();
+          updateMainButtonUI();
+        } else {
+          placeBetNow(amount);
+        }
+      } else if (state.phase === 'FLYING') {
+        if (state.currentBet && !state.currentBet.cashedOut) {
+          cashOutNow();
+        } else if (state.queuedBet) {
+          triggerHaptic('light');
+          state.balance += state.queuedBet.amount;
+          state.queuedBet = null;
+          updateBalanceUI();
+          updateMainButtonUI();
+        } else {
+          if (amount > state.balance) {
+            triggerHaptic('warning');
+            showToast('🍌', 'Недостаточно бананов на балансе!');
+            return;
+          }
+          triggerHaptic('medium');
+          state.balance -= amount;
+          updateBalanceUI();
+          state.queuedBet = {
+            amount,
+            autoCashout: autoCashoutToggle.checked ? Math.max(1.05, parseFloat(autoCashoutInput.value) || 2.0) : null
+          };
+          updateMainButtonUI();
+          showToast('⏳', `Ставка ${formatMoney(amount)} принята на следующий раунд`);
+        }
+      } else if (state.phase === 'CRASHED') {
+        if (state.queuedBet) {
+          triggerHaptic('light');
+          state.balance += state.queuedBet.amount;
+          state.queuedBet = null;
+          updateBalanceUI();
+          updateMainButtonUI();
+        } else {
+          if (amount > state.balance) {
+            triggerHaptic('warning');
+            showToast('🍌', 'Недостаточно бананов на балансе!');
+            return;
+          }
+          triggerHaptic('medium');
+          state.balance -= amount;
+          updateBalanceUI();
+          state.queuedBet = {
+            amount,
+            autoCashout: autoCashoutToggle.checked ? Math.max(1.05, parseFloat(autoCashoutInput.value) || 2.0) : null
+          };
+          updateMainButtonUI();
+        }
+      }
+    });
+
+    // Быстрые кнопки изменения ставки
+    document.querySelectorAll('.quick-bet-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        sound.playClick();
+        triggerHaptic('light');
+        let cur = getSanitizedBetAmount();
+        if (btn.dataset.quick) {
+          cur += parseInt(btn.dataset.quick, 10);
+        } else if (btn.dataset.action === 'half') {
+          cur = Math.max(10, Math.floor(cur / 2));
+        } else if (btn.dataset.action === 'double') {
+          cur = Math.min(state.balance || 10000, cur * 2);
+        } else if (btn.dataset.action === 'max') {
+          cur = Math.max(10, Math.floor(state.balance));
+        }
+        betAmountInput.value = Math.min(100000, Math.max(10, cur));
+        updateMainButtonUI();
+      });
+    });
+
+    document.getElementById('decreaseBetBtn').addEventListener('click', () => {
+      sound.playClick();
+      triggerHaptic('light');
+      betAmountInput.value = Math.max(10, getSanitizedBetAmount() - 50);
+      updateMainButtonUI();
+    });
+
+    document.getElementById('increaseBetBtn').addEventListener('click', () => {
+      sound.playClick();
+      triggerHaptic('light');
+      betAmountInput.value = Math.min(100000, getSanitizedBetAmount() + 50);
+      updateMainButtonUI();
+    });
+
+    betAmountInput.addEventListener('input', updateMainButtonUI);
+
+    // Пополнение демо-баланса бананами
+    document.getElementById('topUpBtn').addEventListener('click', () => {
+      sound.playCashout();
+      triggerHaptic('success');
+      state.balance += 5000;
+      updateBalanceUI();
+      updateMainButtonUI();
+      showToast('🍌', 'Вы получили +5 000 🍌 бананов!');
+    });
+
+    // Переключатель звука
+    document.getElementById('soundToggleBtn').addEventListener('click', () => {
+      sound.enabled = !sound.enabled;
+      document.getElementById('soundOnIcon').classList.toggle('hidden', !sound.enabled);
+      document.getElementById('soundOffIcon').classList.toggle('hidden', sound.enabled);
+      if (!sound.enabled) sound.stopEngine();
+      else sound.playClick();
+    });
+
+    // Переключение вкладок левой панели
+    const tabLiveBtn = document.getElementById('tabLiveBtn');
+    const tabHistoryBtn = document.getElementById('tabHistoryBtn');
+    const livePlayersList = document.getElementById('livePlayersList');
+    const myBetsList = document.getElementById('myBetsList');
+    const liveStatsHeader = document.getElementById('liveStatsHeader');
+
+    tabLiveBtn.addEventListener('click', () => {
+      tabLiveBtn.className = 'py-1.5 px-2 rounded-lg text-xs font-bold bg-[#1c263f] text-white shadow transition';
+      tabHistoryBtn.className = 'py-1.5 px-2 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition';
+      livePlayersList.classList.remove('hidden');
+      liveStatsHeader.classList.remove('hidden');
+      myBetsList.classList.add('hidden');
+    });
+
+    tabHistoryBtn.addEventListener('click', () => {
+      tabHistoryBtn.className = 'py-1.5 px-2 rounded-lg text-xs font-bold bg-[#1c263f] text-white shadow transition';
+      tabLiveBtn.className = 'py-1.5 px-2 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition';
+      myBetsList.classList.remove('hidden');
+      livePlayersList.classList.add('hidden');
+      liveStatsHeader.classList.add('hidden');
+      renderMyBetsList();
+    });
+
+    // Модальное окно инструкции Telegram & GitHub
+    const githubModal = document.getElementById('githubModal');
+    document.getElementById('openGithubModalBtn').addEventListener('click', () => githubModal.classList.remove('hidden'));
+    document.getElementById('closeGithubModalBtn').addEventListener('click', () => githubModal.classList.add('hidden'));
+    document.getElementById('gotItGithubBtn').addEventListener('click', () => githubModal.classList.add('hidden'));
+    githubModal.addEventListener('click', (e) => {
+      if (e.target === githubModal) githubModal.classList.add('hidden');
+    });
+
+    // ============================================================================
+    // ОТРИСОВКА ПЕРСОНАЖА (ВЕКТОРНЫЙ СПРАЙТ ОБЕЗЬЯНКИ НА РАКЕТЕ + КАСТОМНЫЙ PNG)
+    // ============================================================================
+    function drawVectorMonkeyRocket(ctx, size) {
+      ctx.save();
+      const s = size / 220;
+      ctx.scale(s, s);
+
+      // Задний стабилизатор
+      ctx.save();
+      ctx.fillStyle = '#b91c1c';
+      ctx.strokeStyle = '#450a0a';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(-45, -18);
+      ctx.quadraticCurveTo(-85, -35, -95, -5);
+      ctx.lineTo(-65, 10);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+
+      // Корпус ракеты
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(-60, 0);
+      ctx.bezierCurveTo(-50, -34, 15, -38, 72, -16);
+      ctx.lineTo(95, 0);
+      ctx.lineTo(72, 16);
+      ctx.bezierCurveTo(15, 38, -50, 34, -60, 0);
+      ctx.closePath();
+      ctx.clip();
+
+      const cols = 5;
+      const rows = 4;
+      const startX = -65;
+      const startY = -40;
+      const cellW = 32;
+      const cellH = 20;
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          ctx.fillStyle = (r + c) % 2 === 0 ? '#ef4444' : '#fef3c7';
+          ctx.fillRect(startX + c * cellW, startY + r * cellH, cellW + 1, cellH + 1);
+        }
+      }
+
+      // Красный нос ракеты
+      const noseGrad = ctx.createLinearGradient(45, -25, 95, 25);
+      noseGrad.addColorStop(0, '#ff4d4d');
+      noseGrad.addColorStop(1, '#991b1b');
+      ctx.fillStyle = noseGrad;
+      ctx.beginPath();
+      ctx.moveTo(42, -26);
+      ctx.quadraticCurveTo(75, -18, 96, 0);
+      ctx.quadraticCurveTo(75, 18, 42, 26);
+      ctx.quadraticCurveTo(52, 0, 42, -26);
+      ctx.fill();
+
+      // Блик на корпусе
+      const shine = ctx.createLinearGradient(0, -35, 0, 20);
+      shine.addColorStop(0, 'rgba(255,255,255,0.45)');
+      shine.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = shine;
+      ctx.fillRect(-65, -38, 165, 32);
+      ctx.restore();
+
+      // Контур ракеты
+      ctx.strokeStyle = '#5c1414';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(-60, 0);
+      ctx.bezierCurveTo(-50, -34, 15, -38, 72, -16);
+      ctx.lineTo(95, 0);
+      ctx.lineTo(72, 16);
+      ctx.bezierCurveTo(15, 38, -50, 34, -60, 0);
+      ctx.closePath();
+      ctx.stroke();
+
+      // Острый металлический наконечник
+      ctx.fillStyle = '#e2e8f0';
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(91, -5);
+      ctx.lineTo(114, 0);
+      ctx.lineTo(91, 5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Нижний и центральный стабилизаторы
+      ctx.fillStyle = '#dc2626';
+      ctx.strokeStyle = '#450a0a';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(-38, 22);
+      ctx.quadraticCurveTo(-68, 52, -88, 46);
+      ctx.quadraticCurveTo(-72, 22, -55, 12);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(-45, 5);
+      ctx.lineTo(-82, 22);
+      ctx.lineTo(-76, 32);
+      ctx.lineTo(-35, 16);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Обезьянка на ракете
+      ctx.save();
+      ctx.translate(-12, -26);
+
+      // Полосатые штанишки
+      ctx.fillStyle = '#ef4444';
+      ctx.strokeStyle = '#451a03';
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.ellipse(-6, 16, 16, 13, -0.3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Оранжевая жилетка
+      ctx.fillStyle = '#f59e0b';
+      ctx.beginPath();
+      ctx.ellipse(-2, -2, 16, 18, -0.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Ступня
+      ctx.fillStyle = '#fdba74';
+      ctx.beginPath();
+      ctx.ellipse(6, 26, 10, 6, 0.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Уши
+      ctx.fillStyle = '#78350f';
+      ctx.beginPath();
+      ctx.arc(-26, -34, 12, 0, Math.PI * 2);
+      ctx.arc(28, -32, 11, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#fdba74';
+      ctx.beginPath();
+      ctx.arc(-26, -34, 7, 0, Math.PI * 2);
+      ctx.arc(28, -32, 6, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Голова
+      ctx.fillStyle = '#92400e';
+      ctx.beginPath();
+      ctx.arc(2, -32, 28, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Мордочка
+      ctx.fillStyle = '#fed7aa';
+      ctx.beginPath();
+      ctx.moveTo(2, -44);
+      ctx.bezierCurveTo(-16, -50, -24, -30, -18, -16);
+      ctx.bezierCurveTo(-10, -4, 16, -4, 24, -16);
+      ctx.bezierCurveTo(28, -30, 18, -50, 2, -44);
+      ctx.fill();
+
+      // Румянец
+      ctx.fillStyle = 'rgba(251, 113, 133, 0.65)';
+      ctx.beginPath();
+      ctx.arc(-11, -20, 5.5, 0, Math.PI * 2);
+      ctx.arc(17, -19, 5.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Глаза
+      ctx.fillStyle = '#271005';
+      ctx.beginPath();
+      ctx.arc(-6, -28, 4.2, 0, Math.PI * 2);
+      ctx.arc(12, -27, 4.2, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(-4.5, -29.5, 1.6, 0, Math.PI * 2);
+      ctx.arc(13.5, -28.5, 1.6, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Улыбка
+      ctx.fillStyle = '#ffffff';
+      ctx.strokeStyle = '#451a03';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(3, -21, 6.5, 0.1, Math.PI - 0.1);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Рука обнимает ракету
+      ctx.fillStyle = '#78350f';
+      ctx.strokeStyle = '#451a03';
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.roundRect(-4, -6, 26, 11, 6);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#fdba74';
+      ctx.beginPath();
+      ctx.arc(23, -1, 6.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.restore();
+      ctx.restore();
+    }
+
+    function drawRocketCharacter(ctx, x, y, angleRad, scale = 1) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(angleRad);
+      ctx.scale(scale, scale);
+
+      if (customSpriteCanvas) {
+        const targetSize = 155;
+        ctx.rotate(Math.PI / 4);
+        ctx.drawImage(
+          customSpriteCanvas,
+          -targetSize / 2,
+          -targetSize / 2,
+          targetSize,
+          targetSize
+        );
+      } else {
+        drawVectorMonkeyRocket(ctx, 165);
+      }
+
+      ctx.restore();
+    }
+
+    // ============================================================================
+    // УПРАВЛЕНИЕ РАЗМЕРОМ ХОЛСТА И ЧАСТИЦАМИ
+    // ============================================================================
+    function resizeCanvas() {
+      const container = canvas.parentElement;
+      if (!container) return;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const rect = container.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return;
+
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      if (state.stars.length === 0) {
+        for (let i = 0; i < 65; i++) {
+          state.stars.push({
+            x: Math.random() * rect.width,
+            y: Math.random() * rect.height,
+            r: 0.6 + Math.random() * 1.8,
+            speed: 15 + Math.random() * 45,
+            alpha: 0.25 + Math.random() * 0.75
+          });
+        }
+      }
+    }
+
+    window.addEventListener('resize', resizeCanvas);
+
+    function spawnExhaustParticles(x, y, angle) {
+      const nozzleDist = 52;
+      const nx = x - Math.cos(angle) * nozzleDist;
+      const ny = y - Math.sin(angle) * nozzleDist;
+
+      for (let i = 0; i < 3; i++) {
+        const spread = (Math.random() - 0.5) * 0.65;
+        const speed = 90 + Math.random() * 140;
+        const colors = ['#fef08a', '#fbbf24', '#f97316', '#ef4444'];
+        state.particles.push({
+          x: nx + (Math.random() - 0.5) * 10,
+          y: ny + (Math.random() - 0.5) * 10,
+          vx: -Math.cos(angle + spread) * speed,
+          vy: -Math.sin(angle + spread) * speed,
+          size: 4 + Math.random() * 7,
+          life: 1.0,
+          decay: 1.8 + Math.random() * 1.2,
+          color: colors[Math.floor(Math.random() * colors.length)]
+        });
+      }
+    }
+
+    function spawnExplosion(x, y) {
+      for (let i = 0; i < 55; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const speed = 60 + Math.random() * 320;
+        const colors = ['#ffffff', '#fef08a', '#f97316', '#ef4444', '#dc2626'];
+        state.particles.push({
+          x,
+          y,
+          vx: Math.cos(a) * speed,
+          vy: Math.sin(a) * speed,
+          size: 5 + Math.random() * 11,
+          life: 1.0,
+          decay: 0.9 + Math.random() * 1.1,
+          color: colors[Math.floor(Math.random() * colors.length)]
+        });
+      }
+    }
+
+    // ============================================================================
+    // ИГРОВОЙ ЦИКЛ (GAME LOOP & STATE MACHINE)
+    // ============================================================================
+    function startWaitingPhase() {
+      state.phase = 'WAITING';
+      state.waitTimeLeft = state.waitTimeTotal;
+      state.multiplier = 1.00;
+      state.trailPoints = [];
+      state.currentBet = null;
+
+      if (state.queuedBet) {
+        state.currentBet = {
+          amount: state.queuedBet.amount,
+          autoCashout: state.queuedBet.autoCashout,
+          cashedOut: false,
+          winAmount: 0,
+          cashoutMult: 0
+        };
+        state.queuedBet = null;
+      }
+
+      generateRoundBots();
+      updateMainButtonUI();
+
+      stageBadge.textContent = 'ПОДГОТОВКА К ЗАПУСКУ';
+      stageBadge.className = 'mb-2 px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider bg-slate-900/80 border border-amber-500/40 text-amber-400 backdrop-blur-md';
+      mainMultiplierText.className = 'font-mono-num font-black text-5xl sm:text-7xl md:text-8xl tracking-tight text-white drop-shadow-[0_6px_24px_rgba(0,0,0,0.85)]';
+      subStatusText.textContent = state.currentBet ? `Ваша ставка: ${formatMoney(state.currentBet.amount)}` : 'Делайте ваши ставки!';
+      subStatusText.className = 'mt-2 text-sm sm:text-lg font-extrabold tracking-wide text-slate-300 h-7';
+      countdownBarWrap.classList.remove('hidden');
+    }
+
+    function startFlyingPhase() {
+      state.phase = 'FLYING';
+      state.crashPoint = generateCrashPoint();
+      state.flightStartTime = performance.now();
+      state.multiplier = 1.00;
+      state.trailPoints = [];
+
+      sound.startEngine();
+      triggerHaptic('medium');
+      updateMainButtonUI();
+
+      stageBadge.textContent = 'РАКЕТА В ПОЛЁТЕ';
+      stageBadge.className = 'mb-2 px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider bg-emerald-950/80 border border-emerald-500/40 text-emerald-400 backdrop-blur-md';
+      countdownBarWrap.classList.add('hidden');
+      subStatusText.textContent = '';
+
+      if (state.crashPoint === 1.00) {
+        triggerCrash(120, 220);
+      }
+    }
+
+    function triggerCrash(rocketX, rocketY) {
+      state.phase = 'CRASHED';
+      state.crashTimestamp = performance.now();
+      state.shakeIntensity = 18;
+      sound.playCrash();
+      if (state.currentBet && !state.currentBet.cashedOut) {
+        triggerHaptic('error');
+      } else {
+        triggerHaptic('heavy');
+      }
+
+      state.history.unshift(state.multiplier);
+      if (state.history.length > 25) state.history.pop();
+      renderHistoryBar();
+
+      if (state.currentBet) {
+        const nowStr = new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        state.myBets.unshift({
+          bet: state.currentBet.amount,
+          win: state.currentBet.cashedOut ? state.currentBet.winAmount : 0,
+          mult: state.currentBet.cashedOut ? state.currentBet.cashoutMult : 0,
+          crashAt: state.multiplier,
+          time: nowStr
+        });
+        localStorage.setItem('mrc_banana_my_bets', JSON.stringify(state.myBets.slice(0, 50)));
+        renderMyBetsList();
+      }
+
+      spawnExplosion(rocketX, rocketY);
+      renderBotsList();
+      updateMainButtonUI();
+
+      stageBadge.textContent = 'РАКЕТА УЛЕТЕЛА!';
+      stageBadge.className = 'mb-2 px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider bg-rose-950/90 border border-rose-500/50 text-rose-400 backdrop-blur-md';
+      mainMultiplierText.textContent = `${state.multiplier.toFixed(2)}x`;
+      mainMultiplierText.className = 'font-mono-num font-black text-5xl sm:text-7xl md:text-8xl tracking-tight text-rose-500 drop-shadow-[0_0_30px_rgba(244,63,94,0.65)]';
+
+      if (state.currentBet && !state.currentBet.cashedOut) {
+        subStatusText.textContent = `Ставка ${formatMoney(state.currentBet.amount)} сгорела`;
+        subStatusText.className = 'mt-2 text-sm sm:text-lg font-extrabold tracking-wide text-rose-400 h-7';
+      } else if (state.currentBet && state.currentBet.cashedOut) {
+        subStatusText.textContent = `Вы успели забрать +${formatMoney(state.currentBet.winAmount)}!`;
+        subStatusText.className = 'mt-2 text-sm sm:text-lg font-extrabold tracking-wide text-emerald-400 h-7';
+      } else {
+        subStatusText.textContent = 'Следующий запуск через 3 секунды...';
+        subStatusText.className = 'mt-2 text-sm sm:text-lg font-bold tracking-wide text-slate-400 h-7';
+      }
+    }
+
+    let lastFrameTime = performance.now();
+
+    function gameLoop(now) {
+      const dt = Math.min(0.05, (now - lastFrameTime) / 1000);
+      lastFrameTime = now;
+
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const W = rect.width;
+      const H = rect.height;
+
+      if (!W || !H || W <= 0 || H <= 0) {
+        requestAnimationFrame(gameLoop);
+        return;
+      }
+
+      ctx.save();
+      if (state.shakeIntensity > 0.2) {
+        const sx = (Math.random() - 0.5) * state.shakeIntensity;
+        const sy = (Math.random() - 0.5) * state.shakeIntensity;
+        ctx.translate(sx, sy);
+        state.shakeIntensity *= 0.88;
+      }
+
+      ctx.clearRect(-20, -20, W + 40, H + 40);
+
+      // Звёзды
+      const starSpeedMult = state.phase === 'FLYING' ? (1 + Math.min(6, (state.multiplier - 1) * 0.8)) : 0.4;
+      state.stars.forEach(star => {
+        star.x -= star.speed * starSpeedMult * dt;
+        star.y += star.speed * 0.35 * starSpeedMult * dt;
+        if (star.x < 0) star.x = W;
+        if (star.y > H) star.y = 0;
+
+        ctx.fillStyle = `rgba(226, 232, 240, ${star.alpha})`;
+        ctx.beginPath();
+        ctx.arc(star.x, star.y, star.r, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      // Сетка координат
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.06)';
+      ctx.lineWidth = 1;
+      const gridStep = 55;
+      const gridOffset = state.phase === 'FLYING' ? ((now * 0.06) % gridStep) : 0;
+      for (let gx = -gridOffset; gx < W; gx += gridStep) {
+        ctx.beginPath();
+        ctx.moveTo(gx, 0);
+        ctx.lineTo(gx, H);
+        ctx.stroke();
+      }
+      for (let gy = gridOffset; gy < H; gy += gridStep) {
+        ctx.beginPath();
+        ctx.moveTo(0, gy);
+        ctx.lineTo(W, gy);
+        ctx.stroke();
+      }
+
+      // Стартовая площадка
+      const padX = Math.max(55, W * 0.11);
+      const padY = H - Math.max(45, H * 0.13);
+
+      ctx.fillStyle = 'rgba(30, 41, 59, 0.8)';
+      ctx.strokeStyle = 'rgba(71, 85, 105, 0.6)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(padX - 36, padY + 24, 72, 10, 5);
+      ctx.fill();
+      ctx.stroke();
+
+      // Логика фаз
+      if (state.phase === 'WAITING') {
+        state.waitTimeLeft -= dt;
+        if (state.waitTimeLeft <= 0) {
+          startFlyingPhase();
+        } else {
+          mainMultiplierText.textContent = `${state.waitTimeLeft.toFixed(1)}с`;
+          const pct = Math.max(0, Math.min(100, (state.waitTimeLeft / state.waitTimeTotal) * 100));
+          countdownBarFill.style.width = `${pct}%`;
+
+          const bobY = Math.sin(now * 0.006) * 4;
+          drawRocketCharacter(ctx, padX, padY + bobY, -Math.PI / 5, 0.85);
+        }
+      } else if (state.phase === 'FLYING') {
+        const elapsedSec = Math.max(0.01, (now - state.flightStartTime) / 1000);
+        state.multiplier = calculateMultiplier(elapsedSec);
+        sound.updateEnginePitch(state.multiplier);
+
+        if (state.currentBet && !state.currentBet.cashedOut && state.currentBet.autoCashout) {
+          if (state.multiplier >= state.currentBet.autoCashout) {
+            state.multiplier = state.currentBet.autoCashout;
+            cashOutNow();
+          }
+        }
+
+        let botsChanged = false;
+        state.bots.forEach(bot => {
+          if (!bot.cashedOut && state.multiplier >= bot.targetMult) {
+            bot.cashedOut = true;
+            bot.winAmount = bot.bet * bot.targetMult;
+            botsChanged = true;
+          }
+        });
+        if (botsChanged) renderBotsList();
+
+        const progress = Math.min(1, elapsedSec / 7.5);
+        const easeX = 1 - Math.pow(1 - progress, 1.6);
+        const easeY = Math.pow(progress, 1.35);
+
+        const targetX = padX + (W * 0.72) * easeX + Math.sin(now * 0.004) * (progress * 14);
+        const targetY = padY - (H * 0.66) * easeY + Math.cos(now * 0.005) * (progress * 10);
+
+        const rx = Number.isFinite(targetX) ? targetX : padX + 20;
+        const ry = Number.isFinite(targetY) ? targetY : padY - 20;
+
+        if (state.multiplier >= state.crashPoint) {
+          state.multiplier = state.crashPoint;
+          triggerCrash(rx, ry);
+        } else {
+          mainMultiplierText.textContent = `${state.multiplier.toFixed(2)}x`;
+          if (state.multiplier >= 10) {
+            mainMultiplierText.className = 'font-mono-num font-black text-5xl sm:text-7xl md:text-8xl tracking-tight text-amber-400 drop-shadow-[0_0_32px_rgba(251,191,36,0.7)]';
+          } else if (state.multiplier >= 2) {
+            mainMultiplierText.className = 'font-mono-num font-black text-5xl sm:text-7xl md:text-8xl tracking-tight text-emerald-400 drop-shadow-[0_0_28px_rgba(52,211,153,0.5)]';
+          }
+
+          if (state.currentBet && !state.currentBet.cashedOut) {
+            updateMainButtonUI();
+          }
+
+          const startX = padX;
+          const startY = padY + 12;
+          const cpX = startX + (rx - startX) * 0.58;
+          const cpY = startY;
+
+          if (Number.isFinite(startX) && Number.isFinite(startY) && Number.isFinite(rx) && Number.isFinite(ry) && (Math.abs(rx - startX) > 1 || Math.abs(ry - startY) > 1)) {
+            const areaGrad = ctx.createLinearGradient(startX, ry, startX, startY);
+            areaGrad.addColorStop(0, 'rgba(255, 59, 92, 0.32)');
+            areaGrad.addColorStop(1, 'rgba(255, 59, 92, 0.0)');
+            ctx.fillStyle = areaGrad;
+            ctx.beginPath();
+            ctx.moveTo(startX, startY);
+            ctx.quadraticCurveTo(cpX, cpY, rx, ry);
+            ctx.lineTo(rx, startY);
+            ctx.closePath();
+            ctx.fill();
+
+            const lineGrad = ctx.createLinearGradient(startX, startY, rx, ry);
+            lineGrad.addColorStop(0, '#f59e0b');
+            lineGrad.addColorStop(0.5, '#ff3b5c');
+            lineGrad.addColorStop(1, '#00e676');
+
+            ctx.strokeStyle = lineGrad;
+            ctx.lineWidth = 5;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(startX, startY);
+            ctx.quadraticCurveTo(cpX, cpY, rx, ry);
+            ctx.stroke();
+          }
+
+          const tangentAngle = Math.atan2(ry - cpY, rx - cpX);
+          const safeAngle = Number.isFinite(tangentAngle) ? tangentAngle : -Math.PI / 5;
+          spawnExhaustParticles(rx, ry, safeAngle);
+          drawRocketCharacter(ctx, rx, ry, safeAngle, 0.92);
+        }
+      } else if (state.phase === 'CRASHED') {
+        const sinceCrash = (now - state.crashTimestamp) / 1000;
+        if (sinceCrash < 2.2) {
+          const paraY = Math.min(H - 60, H * 0.35 + sinceCrash * 95);
+          const paraX = W * 0.55 + Math.sin(sinceCrash * 4) * 25;
+          ctx.save();
+          ctx.translate(paraX, paraY);
+          ctx.strokeStyle = '#cbd5e1';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(-16, -18);
+          ctx.lineTo(0, 4);
+          ctx.lineTo(16, -18);
+          ctx.stroke();
+          ctx.fillStyle = '#fbbf24';
+          ctx.beginPath();
+          ctx.arc(0, -18, 18, Math.PI, 0);
+          ctx.fill();
+          ctx.font = '22px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('🐵', 0, 20);
+          ctx.restore();
+        }
+
+        if (sinceCrash >= 3.2) {
+          startWaitingPhase();
+        }
+      }
+
+      // Частицы
+      for (let i = state.particles.length - 1; i >= 0; i--) {
+        const p = state.particles[i];
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.life -= p.decay * dt;
+
+        if (p.life <= 0) {
+          state.particles.splice(i, 1);
+          continue;
+        }
+
+        ctx.globalAlpha = Math.max(0, p.life);
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size * p.life, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+
+      ctx.restore();
+      requestAnimationFrame(gameLoop);
+    }
+
+    // ============================================================================
+    // СТАРТ ПРИЛОЖЕНИЯ
+    // ============================================================================
+    window.addEventListener('load', () => {
+      resizeCanvas();
+      updateBalanceUI();
+      renderHistoryBar();
+      renderMyBetsList();
+      startWaitingPhase();
+      requestAnimationFrame(gameLoop);
+    });
+  </script>
+</body>
+</html>
