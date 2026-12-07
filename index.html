@@ -162,25 +162,8 @@
         </div>
       </div>
 
-      <!-- Right Controls: Upload Sprite, Telegram Guide, Sound, Balance -->
+      <!-- Right Controls: Sound, Balance -->
       <div class="flex items-center gap-2 sm:gap-3">
-        <!-- Custom Character Upload Button -->
-        <label for="spriteUploadInput" title="Загрузить свою картинку обезьянки на ракете (фон удалится автоматически)" class="cursor-pointer flex items-center gap-1.5 px-2.5 py-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700/80 text-xs font-semibold text-slate-200 transition">
-          <svg class="w-4 h-4 text-amber-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
-          </svg>
-          <span class="hidden md:inline">Свой спрайт</span>
-        </label>
-        <input type="file" id="spriteUploadInput" accept="image/*" class="hidden" />
-
-        <!-- Telegram & GitHub Deploy Info Button -->
-        <button id="openGithubModalBtn" class="flex items-center gap-1.5 px-2.5 py-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700/80 text-xs font-semibold text-slate-200 transition" title="Как подключить к Telegram боту через GitHub">
-          <svg class="w-4 h-4 text-sky-400 shrink-0" fill="currentColor" viewBox="0 0 24 24">
-            <path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/>
-          </svg>
-          <span class="hidden lg:inline">В Telegram</span>
-        </button>
-
         <!-- Sound Toggle -->
         <button id="soundToggleBtn" class="p-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700/80 text-slate-200 transition" title="Включить/выключить звук">
           <svg id="soundOnIcon" class="w-4 h-4 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
@@ -283,12 +266,6 @@
             <div id="winToastAmount" class="font-mono-num font-black text-lg leading-none">+500 🍌 (2.50x)</div>
           </div>
         </div>
-
-        <!-- Sprite Source Status Tag -->
-        <div class="absolute bottom-3 left-3 z-10 flex items-center gap-1.5 bg-slate-950/70 backdrop-blur-md border border-slate-800/80 px-2.5 py-1 rounded-lg text-[11px] text-slate-400">
-          <span id="spriteStatusDot" class="w-2 h-2 rounded-full bg-amber-400"></span>
-          <span id="spriteStatusLabel">Персонаж: Встроенный вектор</span>
-        </div>
       </div>
 
       <!-- BETTING CONTROL DECK -->
@@ -349,38 +326,6 @@
     </section>
   </main>
 
-  <!-- TELEGRAM MINI APP & GITHUB DEPLOY GUIDE MODAL -->
-  <div id="githubModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-[#131a2b] border border-slate-700 rounded-2xl max-w-lg w-full p-6 shadow-2xl relative">
-      <button id="closeGithubModalBtn" class="absolute top-4 right-4 w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center font-bold">✕</button>
-      <div class="flex items-center gap-3 mb-4">
-        <div class="w-10 h-10 rounded-xl bg-sky-500/20 border border-sky-500/40 flex items-center justify-center text-sky-400">
-          <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24"><path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/></svg>
-        </div>
-        <div>
-          <h3 class="text-lg font-extrabold text-white">Запуск в Telegram через GitHub</h3>
-          <p class="text-xs text-slate-400">Готовое Telegram Mini App с валютой Бананы 🍌</p>
-        </div>
-      </div>
-
-      <ol class="space-y-2.5 text-xs sm:text-sm text-slate-300">
-        <li class="bg-[#0c111e] p-3 rounded-xl border border-slate-800">
-          <span class="font-bold text-amber-400">Шаг 1 (GitHub):</span> Залейте <code class="bg-slate-800 px-1.5 py-0.5 rounded text-rose-400">index.html</code> и картинку обезьянки <code class="bg-slate-800 px-1.5 py-0.5 rounded text-emerald-400">rocket.png</code> в репозиторий GitHub и включите <strong>Settings → Pages</strong>, чтобы получить HTTPS-ссылку.
-        </li>
-        <li class="bg-[#0c111e] p-3 rounded-xl border border-slate-800">
-          <span class="font-bold text-amber-400">Шаг 2 (@BotFather):</span> Откройте <strong>@BotFather</strong> в Telegram → создайте бота (<code class="text-slate-200">/newbot</code>) → отправьте команду <code class="bg-slate-800 px-1.5 py-0.5 rounded text-sky-400">/newapp</code> и вставьте ссылку с GitHub Pages.
-        </li>
-        <li class="bg-[#0c111e] p-3 rounded-xl border border-slate-800">
-          <span class="font-bold text-amber-400">Готово!</span> Игра автоматически подхватит имя игрока из Telegram, включит виброотклик и развернётся на весь экран.
-        </li>
-      </ol>
-
-      <div class="mt-5 flex justify-end">
-        <button id="gotItGithubBtn" class="px-5 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-extrabold text-sm transition">Понятно!</button>
-      </div>
-    </div>
-  </div>
-
   <!-- CUSTOM MESSAGE BOX (NO ALERT()) -->
   <div id="customToast" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none bg-slate-900 border border-slate-700 text-white px-4 py-3 rounded-xl shadow-2xl flex items-center gap-2.5 text-sm font-semibold">
     <span id="customToastIcon">ℹ️</span>
@@ -389,47 +334,14 @@
 
   <script>
     // ============================================================================
-    // ИНИЦИАЛИЗАЦИЯ TELEGRAM WEBAPP (MINI APP)
-    // ============================================================================
-    const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
-    let tgPlayerName = 'Вы (Игрок)';
-
-    if (tg) {
-      tg.ready();
-      tg.expand();
-      if (tg.disableVerticalSwipes) {
-        tg.disableVerticalSwipes();
-      }
-      if (tg.setHeaderColor) {
-        tg.setHeaderColor('#0c111e');
-      }
-      if (tg.setBackgroundColor) {
-        tg.setBackgroundColor('#090d16');
-      }
-      if (tg.initDataUnsafe && tg.initDataUnsafe.user) {
-        const u = tg.initDataUnsafe.user;
-        tgPlayerName = u.username ? `@${u.username}` : (u.first_name || 'Игрок');
-      }
-    }
-
-    function triggerHaptic(type = 'light') {
-      if (!tg || !tg.HapticFeedback) return;
-      try {
-        if (type === 'success' || type === 'error' || type === 'warning') {
-          tg.HapticFeedback.notificationOccurred(type);
-        } else {
-          tg.HapticFeedback.impactOccurred(type);
-        }
-      } catch (e) {}
-    }
-
-    // ============================================================================
-    // КОНФИГУРАЦИЯ СПРАЙТА ПЕРСОНАЖА ДЛЯ GITHUB
+    // КОНФИГУРАЦИЯ СПРАЙТА ПЕРСОНАЖА И ЗВУКОВ ДЛЯ GITHUB
     // ============================================================================
     const ROCKET_IMAGE_URL = './rocket.png';
+    const LAUGH_SOUND_URL = './laugh.mp3';
+    const CRY_SOUND_URL = './cry.mp3';
 
     // ============================================================================
-    // СИНТЕЗАТОР ЗВУКОВ (WEB AUDIO API)
+    // СИНТЕЗАТОР И ЗАГРУЗЧИК ЗВУКОВ (MP3 + WEB AUDIO API FALLBACK)
     // ============================================================================
     class SoundEngine {
       constructor() {
@@ -437,110 +349,217 @@
         this.ctx = null;
         this.engineOsc = null;
         this.engineGain = null;
-      }
 
-      init() {
-        if (!this.ctx) {
-          const AudioCtx = window.AudioContext || window.webkitAudioContext;
-          if (AudioCtx) {
-            this.ctx = new AudioCtx();
-          }
-        }
-        if (this.ctx && this.ctx.state === 'suspended') {
-          this.ctx.resume();
-        }
-      }
+        // Пользовательские аудиофайлы из репозитория GitHub
+        this.laughAudio = new Audio(LAUGH_SOUND_URL);
+        this.laughAudio.preload = 'auto';
+        this.laughLoaded = false;
+        this.laughAudio.addEventListener('canplaythrough', () => {
+          this.laughLoaded = true;
+        });
 
-      playClick() {
-        if (!this.enabled) return;
-        this.init();
-        if (!this.ctx) return;
-        const osc = this.ctx.createOscillator();
-        const gain = this.ctx.createGain();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(520, this.ctx.currentTime);
-        osc.frequency.exponentialRampToValueAtTime(780, this.ctx.currentTime + 0.06);
-        gain.gain.setValueAtTime(0.08, this.ctx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.06);
-        osc.connect(gain);
-        gain.connect(this.ctx.destination);
-        osc.start();
-        osc.stop(this.ctx.currentTime + 0.06);
-      }
-
-      startEngine() {
-        if (!this.enabled) return;
-        this.init();
-        if (!this.ctx) return;
-        this.stopEngine();
-        try {
-          this.engineOsc = this.ctx.createOscillator();
-          this.engineGain = this.ctx.createGain();
-          this.engineOsc.type = 'sawtooth';
-          this.engineOsc.frequency.setValueAtTime(55, this.ctx.currentTime);
-
-          const filter = this.ctx.createBiquadFilter();
-          filter.type = 'lowpass';
-          filter.frequency.setValueAtTime(180, this.ctx.currentTime);
-
-          this.engineGain.gain.setValueAtTime(0.001, this.ctx.currentTime);
-          this.engineGain.gain.linearRampToValueAtTime(0.05, this.ctx.currentTime + 0.4);
-
-          this.engineOsc.connect(filter);
-          filter.connect(this.engineGain);
-          this.engineGain.connect(this.ctx.destination);
-          this.engineOsc.start();
-        } catch (e) {}
-      }
-
-      updateEnginePitch(multiplier) {
-        if (!this.enabled || !this.engineOsc || !this.ctx) return;
-        try {
-          const targetFreq = Math.min(220, 55 + (multiplier - 1) * 14);
-          this.engineOsc.frequency.setTargetAtTime(targetFreq, this.ctx.currentTime, 0.1);
-        } catch (e) {}
-      }
-
-      stopEngine() {
-        if (this.engineOsc) {
-          try {
-            this.engineOsc.stop();
-            this.engineOsc.disconnect();
-          } catch (e) {}
-          this.engineOsc = null;
-        }
-      }
-
-      playCashout() {
-        if (!this.enabled) return;
-        this.init();
-        if (!this.ctx) return;
-        const notes = [523.25, 659.25, 783.99, 1046.50];
-        notes.forEach((freq, idx) => {
-          const osc = this.ctx.createOscillator();
-          const gain = this.ctx.createGain();
-          osc.type = 'triangle';
-          const start = this.ctx.currentTime + idx * 0.06;
-          osc.frequency.setValueAtTime(freq, start);
-          gain.gain.setValueAtTime(0.12, start);
-          gain.gain.exponentialRampToValueAtTime(0.001, start + 0.25);
-          osc.connect(gain);
-          gain.connect(this.ctx.destination);
-          osc.start(start);
-          osc.stop(start + 0.25);
+        this.cryAudio = new Audio(CRY_SOUND_URL);
+        this.cryAudio.preload = 'auto';
+        this.cryLoaded = false;
+        this.cryAudio.addEventListener('canplaythrough', () => {
+          this.cryLoaded = true;
         });
       }
 
-      playCrash() {
+      init() {
+      // Детский смех при фиксации выигрыша (laugh.mp3 или встроенный синтезатор)
+      playCashout() {
+        if (!this.enabled) return;
+
+        if (this.laughAudio) {
+          try {
+            this.laughAudio.currentTime = 0;
+            const playPromise = this.laughAudio.play();
+            if (playPromise !== undefined) {
+              playPromise.catch(() => this.playSynthLaugh());
+            }
+            return;
+          } catch (e) {}
+        }
+
+        this.playSynthLaugh();
+      }
+
+      playSynthLaugh() {
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const syllables = [
+          { t: 0.00, f1: 580, f2: 880, dur: 0.11 },
+          { t: 0.13, f1: 640, f2: 960, dur: 0.11 },
+          { t: 0.26, f1: 610, f2: 920, dur: 0.11 },
+          { t: 0.39, f1: 680, f2: 1050, dur: 0.13 },
+          { t: 0.54, f1: 600, f2: 840, dur: 0.15 }
+        ];
+
+        syllables.forEach(s => {
+          const osc = this.ctx.createOscillator();
+          const osc2 = this.ctx.createOscillator();
+          const filter = this.ctx.createBiquadFilter();
+          const gain = this.ctx.createGain();
+
+          osc.type = 'triangle';
+          osc2.type = 'sine';
+
+          osc.frequency.setValueAtTime(s.f1, now + s.t);
+          osc.frequency.exponentialRampToValueAtTime(s.f2, now + s.t + s.dur * 0.45);
+          osc.frequency.exponentialRampToValueAtTime(s.f1 * 0.92, now + s.t + s.dur);
+
+          osc2.frequency.setValueAtTime(s.f1 * 2, now + s.t);
+          osc2.frequency.exponentialRampToValueAtTime(s.f2 * 2, now + s.t + s.dur * 0.45);
+
+          filter.type = 'bandpass';
+          filter.frequency.setValueAtTime(1400, now + s.t);
+          filter.Q.setValueAtTime(2.5, now + s.t);
+
+          gain.gain.setValueAtTime(0.001, now + s.t);
+          gain.gain.linearRampToValueAtTime(0.22, now + s.t + 0.025);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + s.t + s.dur);
+
+          osc.connect(filter);
+          osc2.connect(filter);
+          filter.connect(gain);
+          gain.connect(this.ctx.destination);
+
+          osc.start(now + s.t);
+          osc2.start(now + s.t);
+          osc.stop(now + s.t + s.dur + 0.01);
+          osc2.stop(now + s.t + s.dur + 0.01);
+        });
+      }
+
+      // Детский плач при взрыве ракеты (cry.mp3 или встроенный синтезатор)
+      playCry() {
+        if (!this.enabled) return;
+
+        if (this.cryAudio) {
+          try {
+            this.cryAudio.currentTime = 0;
+            const playPromise = this.cryAudio.play();
+            if (playPromise !== undefined) {
+              playPromise.catch(() => this.playSynthCry());
+            }
+            return;
+          } catch (e) {}
+        }
+
+        this.playSynthCry();
+      }
+
+      playSynthCry() {
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const syllables = [
+          { t: 0.00, f1: 580, f2: 880, dur: 0.11 },
+          { t: 0.13, f1: 640, f2: 960, dur: 0.11 },
+          { t: 0.26, f1: 610, f2: 920, dur: 0.11 },
+          { t: 0.39, f1: 680, f2: 1050, dur: 0.13 },
+          { t: 0.54, f1: 600, f2: 840, dur: 0.15 }
+        ];
+
+        syllables.forEach(s => {
+          const osc = this.ctx.createOscillator();
+          const osc2 = this.ctx.createOscillator();
+          const filter = this.ctx.createBiquadFilter();
+          const gain = this.ctx.createGain();
+
+          osc.type = 'triangle';
+          osc2.type = 'sine';
+
+          osc.frequency.setValueAtTime(s.f1, now + s.t);
+          osc.frequency.exponentialRampToValueAtTime(s.f2, now + s.t + s.dur * 0.45);
+          osc.frequency.exponentialRampToValueAtTime(s.f1 * 0.92, now + s.t + s.dur);
+
+          osc2.frequency.setValueAtTime(s.f1 * 2, now + s.t);
+          osc2.frequency.exponentialRampToValueAtTime(s.f2 * 2, now + s.t + s.dur * 0.45);
+
+          filter.type = 'bandpass';
+          filter.frequency.setValueAtTime(1400, now + s.t);
+          filter.Q.setValueAtTime(2.5, now + s.t);
+
+          gain.gain.setValueAtTime(0.001, now + s.t);
+          gain.gain.linearRampToValueAtTime(0.22, now + s.t + 0.025);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + s.t + s.dur);
+
+          osc.connect(filter);
+          osc2.connect(filter);
+          filter.connect(gain);
+          gain.connect(this.ctx.destination);
+
+          osc.start(now + s.t);
+          osc2.start(now + s.t);
+          osc.stop(now + s.t + s.dur + 0.01);
+          osc2.stop(now + s.t + s.dur + 0.01);
+        });
+      }
+
+      // Детский плач при взрыве ракеты ("Уа-а-а!")
+      playCry() {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const wails = [
+          { t: 0.10, fStart: 640, fEnd: 420, dur: 0.36 },
+          { t: 0.52, fStart: 600, fEnd: 370, dur: 0.40 },
+          { t: 0.98, fStart: 540, fEnd: 310, dur: 0.48 }
+        ];
+
+        wails.forEach(w => {
+          const osc = this.ctx.createOscillator();
+          const lfo = this.ctx.createOscillator();
+          const lfoGain = this.ctx.createGain();
+          const filter = this.ctx.createBiquadFilter();
+          const gain = this.ctx.createGain();
+
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(w.fStart * 0.85, now + w.t);
+          osc.frequency.linearRampToValueAtTime(w.fStart, now + w.t + 0.07);
+          osc.frequency.exponentialRampToValueAtTime(w.fEnd, now + w.t + w.dur);
+
+          // Вибрато всхлипывания
+          lfo.type = 'sine';
+          lfo.frequency.setValueAtTime(9, now + w.t);
+          lfoGain.gain.setValueAtTime(18, now + w.t);
+          lfo.connect(lfoGain);
+          lfoGain.connect(osc.frequency);
+
+          // Формантный фильтр голоса
+          filter.type = 'bandpass';
+          filter.frequency.setValueAtTime(1150, now + w.t);
+          filter.Q.setValueAtTime(3.2, now + w.t);
+
+          gain.gain.setValueAtTime(0.001, now + w.t);
+          gain.gain.linearRampToValueAtTime(0.18, now + w.t + 0.06);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + w.t + w.dur);
+
+          osc.connect(filter);
+          filter.connect(gain);
+          gain.connect(this.ctx.destination);
+
+          osc.start(now + w.t);
+          lfo.start(now + w.t);
+          osc.stop(now + w.t + w.dur + 0.02);
+          lfo.stop(now + w.t + w.dur + 0.02);
+        });
+      }
+
+      playCrash(withCry = false) {
         this.stopEngine();
         if (!this.enabled) return;
         this.init();
         if (!this.ctx) return;
-        const bufferSize = this.ctx.sampleRate * 0.45;
+        const bufferSize = this.ctx.sampleRate * 0.4;
         const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
         const data = buffer.getChannelData(0);
         for (let i = 0; i < bufferSize; i++) {
-          data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (this.ctx.sampleRate * 0.14));
+          data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (this.ctx.sampleRate * 0.12));
         }
         const noise = this.ctx.createBufferSource();
         noise.buffer = buffer;
@@ -548,16 +567,20 @@
         const filter = this.ctx.createBiquadFilter();
         filter.type = 'lowpass';
         filter.frequency.setValueAtTime(420, this.ctx.currentTime);
-        filter.frequency.exponentialRampToValueAtTime(60, this.ctx.currentTime + 0.45);
+        filter.frequency.exponentialRampToValueAtTime(60, this.ctx.currentTime + 0.4);
 
         const gain = this.ctx.createGain();
-        gain.gain.setValueAtTime(0.25, this.ctx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.45);
+        gain.gain.setValueAtTime(0.22, this.ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.4);
 
         noise.connect(filter);
         filter.connect(gain);
         gain.connect(this.ctx.destination);
         noise.start();
+
+        if (withCry) {
+          this.playCry();
+        }
       }
     }
 
@@ -639,43 +662,22 @@
       return off;
     }
 
-    function setSpriteSourceStatus(text, isCustom) {
-      document.getElementById('spriteStatusLabel').textContent = text;
-      const dot = document.getElementById('spriteStatusDot');
-      dot.className = isCustom
-        ? 'w-2 h-2 rounded-full bg-emerald-400'
-        : 'w-2 h-2 rounded-full bg-amber-400';
-    }
-
-    function loadExternalRocketSprite(url, labelText) {
+    function loadDefaultRocketSprite() {
       const img = new Image();
       img.crossOrigin = 'anonymous';
       img.onload = () => {
         const processed = processImageTransparency(img);
         if (processed) {
           customSpriteCanvas = processed;
-          setSpriteSourceStatus(labelText, true);
         }
       };
       img.onerror = () => {
-        // Fallback на встроенный векторный персонаж
+        // Fallback на встроенный векторный персонаж, если rocket.png не найден
       };
-      img.src = url;
+      img.src = ROCKET_IMAGE_URL;
     }
 
-    loadExternalRocketSprite(ROCKET_IMAGE_URL, 'Персонаж: rocket.png (GitHub)');
-
-    document.getElementById('spriteUploadInput').addEventListener('change', (e) => {
-      const file = e.target.files && e.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = (ev) => {
-        loadExternalRocketSprite(ev.target.result, `Персонаж: ${file.name}`);
-        triggerHaptic('success');
-        showToast('🚀', 'Спрайт обезьянки загружен и очищен от фона!');
-      };
-      reader.readAsDataURL(file);
-    });
+    loadDefaultRocketSprite();
 
     // ============================================================================
     // СОСТОЯНИЕ ИГРЫ И ИНИЦИАЛИЗАЦИЯ (ВАЛЮТА: БАНАНЫ 🍌)
@@ -1144,17 +1146,8 @@
       renderMyBetsList();
     });
 
-    // Модальное окно инструкции Telegram & GitHub
-    const githubModal = document.getElementById('githubModal');
-    document.getElementById('openGithubModalBtn').addEventListener('click', () => githubModal.classList.remove('hidden'));
-    document.getElementById('closeGithubModalBtn').addEventListener('click', () => githubModal.classList.add('hidden'));
-    document.getElementById('gotItGithubBtn').addEventListener('click', () => githubModal.classList.add('hidden'));
-    githubModal.addEventListener('click', (e) => {
-      if (e.target === githubModal) githubModal.classList.add('hidden');
-    });
-
     // ============================================================================
-    // ОТРИСОВКА ПЕРСОНАЖА (ВЕКТОРНЫЙ СПРАЙТ ОБЕЗЬЯНКИ НА РАКЕТЕ + КАСТОМНЫЙ PNG)
+    // ОТРИСОВКА ПЕРСОНАЖА (ВЕКТОРНЫЙ СПРАЙТ ОБЕЗЬЯНКИ НА РАКЕТЕ + ROCKET.PNG)
     // ============================================================================
     function drawVectorMonkeyRocket(ctx, size) {
       ctx.save();
@@ -1519,8 +1512,9 @@
       state.phase = 'CRASHED';
       state.crashTimestamp = performance.now();
       state.shakeIntensity = 18;
-      sound.playCrash();
-      if (state.currentBet && !state.currentBet.cashedOut) {
+      const lostBet = Boolean(state.currentBet && !state.currentBet.cashedOut);
+      sound.playCrash(lostBet);
+      if (lostBet) {
         triggerHaptic('error');
       } else {
         triggerHaptic('heavy');
