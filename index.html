@@ -334,6 +334,40 @@
 
   <script>
     // ============================================================================
+    // ИНИЦИАЛИЗАЦИЯ TELEGRAM WEBAPP API
+    // ============================================================================
+    const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+    let tgPlayerName = 'Вы (Игрок)';
+
+    if (tg) {
+      try {
+        tg.ready();
+        tg.expand();
+        if (tg.disableVerticalSwipes) tg.disableVerticalSwipes();
+        if (tg.setHeaderColor) tg.setHeaderColor('#0c111e');
+        if (tg.setBackgroundColor) tg.setBackgroundColor('#090d16');
+
+        const user = tg.initDataUnsafe && tg.initDataUnsafe.user;
+        if (user) {
+          tgPlayerName = user.username ? `@${user.username}` : (user.first_name || 'Вы (Игрок)');
+        }
+      } catch (e) {
+        console.warn('Telegram WebApp init warning:', e);
+      }
+    }
+
+    function triggerHaptic(type = 'light') {
+      if (!tg || !tg.HapticFeedback) return;
+      try {
+        if (type === 'success' || type === 'error' || type === 'warning') {
+          tg.HapticFeedback.notificationOccurred(type);
+        } else {
+          tg.HapticFeedback.impactOccurred(type);
+        }
+      } catch (e) {}
+    }
+
+    // ============================================================================
     // КОНФИГУРАЦИЯ СПРАЙТА ПЕРСОНАЖА И ЗВУКОВ ДЛЯ GITHUB
     // ============================================================================
     const ROCKET_IMAGE_URL = './rocket.png';
@@ -367,6 +401,76 @@
       }
 
       init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      }
+
+      playClick() {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(520, this.ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(180, this.ctx.currentTime + 0.06);
+        gain.gain.setValueAtTime(0.12, this.ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.06);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start();
+        osc.stop(this.ctx.currentTime + 0.06);
+      }
+
+      startEngine() {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+        this.stopEngine();
+
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(65, this.ctx.currentTime);
+
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(190, this.ctx.currentTime);
+
+        gain.gain.setValueAtTime(0.001, this.ctx.currentTime);
+        gain.gain.linearRampToValueAtTime(0.055, this.ctx.currentTime + 0.3);
+
+        osc.connect(filter);
+        filter.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start();
+
+        this.engineOsc = osc;
+        this.engineGain = gain;
+      }
+
+      updateEnginePitch(multiplier) {
+        if (!this.engineOsc || !this.ctx || !this.enabled) return;
+        const targetFreq = Math.min(240, 65 + (multiplier - 1) * 22);
+        this.engineOsc.frequency.setTargetAtTime(targetFreq, this.ctx.currentTime, 0.08);
+      }
+
+      stopEngine() {
+        if (this.engineOsc) {
+          try {
+            this.engineOsc.stop();
+            this.engineOsc.disconnect();
+          } catch (e) {}
+          this.engineOsc = null;
+          this.engineGain = null;
+        }
+      }
+
       // Детский смех при фиксации выигрыша (laugh.mp3 или встроенный синтезатор)
       playCashout() {
         if (!this.enabled) return;
@@ -455,56 +559,6 @@
         this.init();
         if (!this.ctx) return;
         const now = this.ctx.currentTime;
-        const syllables = [
-          { t: 0.00, f1: 580, f2: 880, dur: 0.11 },
-          { t: 0.13, f1: 640, f2: 960, dur: 0.11 },
-          { t: 0.26, f1: 610, f2: 920, dur: 0.11 },
-          { t: 0.39, f1: 680, f2: 1050, dur: 0.13 },
-          { t: 0.54, f1: 600, f2: 840, dur: 0.15 }
-        ];
-
-        syllables.forEach(s => {
-          const osc = this.ctx.createOscillator();
-          const osc2 = this.ctx.createOscillator();
-          const filter = this.ctx.createBiquadFilter();
-          const gain = this.ctx.createGain();
-
-          osc.type = 'triangle';
-          osc2.type = 'sine';
-
-          osc.frequency.setValueAtTime(s.f1, now + s.t);
-          osc.frequency.exponentialRampToValueAtTime(s.f2, now + s.t + s.dur * 0.45);
-          osc.frequency.exponentialRampToValueAtTime(s.f1 * 0.92, now + s.t + s.dur);
-
-          osc2.frequency.setValueAtTime(s.f1 * 2, now + s.t);
-          osc2.frequency.exponentialRampToValueAtTime(s.f2 * 2, now + s.t + s.dur * 0.45);
-
-          filter.type = 'bandpass';
-          filter.frequency.setValueAtTime(1400, now + s.t);
-          filter.Q.setValueAtTime(2.5, now + s.t);
-
-          gain.gain.setValueAtTime(0.001, now + s.t);
-          gain.gain.linearRampToValueAtTime(0.22, now + s.t + 0.025);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + s.t + s.dur);
-
-          osc.connect(filter);
-          osc2.connect(filter);
-          filter.connect(gain);
-          gain.connect(this.ctx.destination);
-
-          osc.start(now + s.t);
-          osc2.start(now + s.t);
-          osc.stop(now + s.t + s.dur + 0.01);
-          osc2.stop(now + s.t + s.dur + 0.01);
-        });
-      }
-
-      // Детский плач при взрыве ракеты ("Уа-а-а!")
-      playCry() {
-        if (!this.enabled) return;
-        this.init();
-        if (!this.ctx) return;
-        const now = this.ctx.currentTime;
         const wails = [
           { t: 0.10, fStart: 640, fEnd: 420, dur: 0.36 },
           { t: 0.52, fStart: 600, fEnd: 370, dur: 0.40 },
@@ -523,14 +577,12 @@
           osc.frequency.linearRampToValueAtTime(w.fStart, now + w.t + 0.07);
           osc.frequency.exponentialRampToValueAtTime(w.fEnd, now + w.t + w.dur);
 
-          // Вибрато всхлипывания
           lfo.type = 'sine';
           lfo.frequency.setValueAtTime(9, now + w.t);
           lfoGain.gain.setValueAtTime(18, now + w.t);
           lfo.connect(lfoGain);
           lfoGain.connect(osc.frequency);
 
-          // Формантный фильтр голоса
           filter.type = 'bandpass';
           filter.frequency.setValueAtTime(1150, now + w.t);
           filter.Q.setValueAtTime(3.2, now + w.t);
